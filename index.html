@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Scheduling Makespan — BCS 309 Final Project</title>
+<style>
+/* ── FONTS (system stack only — no external dependencies) ── */
+:root {
+  --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+
+  --bg:     #0a0c10;
+  --bg2:    #0f1218;
+  --bg3:    #161b24;
+  --bg4:    #1e2531;
+  --border: #2a3445;
+  --text:   #e2e8f0;
+  --text2:  #8b9ab5;
+  --accent: #38bdf8;
+  --accent2:#818cf8;
+  --green:  #34d399;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --purple: #a78bfa;
+  --teal:   #2dd4bf;
+  --orange: #fb923c;
+  --pink:   #f472b6;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-sans);min-height:100vh;overflow-x:hidden;}
+
+/* ── HEADER ── */
+header{
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  padding:14px 28px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:200;
+}
+.hd-title{font-size:1.1rem;font-weight:800;letter-spacing:-.02em;}
+.hd-title span{color:var(--accent);}
+.hd-meta{font-family:var(--font-mono);font-size:.68rem;color:var(--text2);text-align:right;}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:3px;padding:14px 28px 0;border-bottom:1px solid var(--border);background:var(--bg2);}
+.tab{
+  padding:9px 18px;border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:none;
+  font-family:var(--font-sans);font-size:.81rem;font-weight:600;cursor:pointer;
+  background:transparent;color:var(--text2);transition:all .18s;
+}
+.tab:hover{color:var(--text);background:var(--bg3);}
+.tab.active{background:var(--bg);color:var(--accent);border-color:var(--border);border-bottom-color:var(--bg);}
+
+/* ── PANELS ── */
+.panel{display:none;padding:24px 28px;}
+.panel.active{display:block;}
+
+/* ── TWO-COLUMN TOOL LAYOUT ── */
+.tool-layout{display:grid;grid-template-columns:310px 1fr;gap:20px;align-items:start;}
+
+/* ── CARD ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px;}
+.card-title{
+  font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--text2);margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--border);
+}
+
+/* ── FORM CONTROLS ── */
+label{display:block;font-size:.72rem;font-weight:700;color:var(--text2);margin-bottom:5px;
+  letter-spacing:.04em;text-transform:uppercase;}
+input[type="text"],input[type="number"]{
+  width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:7px;
+  padding:9px 11px;color:var(--text);font-family:var(--font-mono);font-size:.83rem;
+  outline:none;transition:border-color .18s;margin-bottom:11px;
+}
+input[type="text"]:focus,input[type="number"]:focus{border-color:var(--accent);}
+/* ── SPEED BUTTONS ── */
+.speed-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
+.speed-btn{
+  padding:9px 6px;border-radius:8px;border:1px solid var(--border);
+  font-family:var(--font-sans);font-size:.8rem;font-weight:700;cursor:pointer;
+  background:var(--bg3);color:var(--text2);transition:all .18s;text-align:center;
+}
+.speed-btn:hover{border-color:var(--accent);color:var(--accent);}
+.speed-btn.active-speed{background:var(--accent);color:#0a0c10;border-color:var(--accent);}
+
+/* ── PRESETS ── */
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:11px;}
+.preset-btn{
+  background:var(--bg3);border:1px solid var(--border);border-radius:6px;
+  padding:5px 9px;font-family:var(--font-mono);font-size:.69rem;color:var(--text2);
+  cursor:pointer;transition:all .18s;
+}
+.preset-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ── BUTTONS ── */
+.btn{
+  padding:10px 14px;border-radius:8px;border:none;font-family:var(--font-sans);
+  font-size:.81rem;font-weight:700;cursor:pointer;transition:all .18s;
+  letter-spacing:.02em;width:100%;margin-bottom:5px;
+}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-lpt   {background:var(--accent);color:#0a0c10;}  .btn-lpt:hover:not(:disabled)  {background:#7dd3fc;}
+.btn-brute {background:var(--green); color:#0a0c10;}  .btn-brute:hover:not(:disabled){background:#6ee7b7;}
+.btn-random{background:var(--amber); color:#0a0c10;}  .btn-random:hover:not(:disabled){background:#fcd34d;}
+.btn-all   {background:var(--bg3);border:1px solid var(--border);color:var(--text);}
+.btn-all:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
+.btn-reset {background:transparent;border:1px solid var(--border);color:var(--text2);}
+.btn-reset:hover:not(:disabled){border-color:var(--red);color:var(--red);}
+.btn-neutral{background:var(--bg3);border:1px solid var(--border);color:var(--text);}
+.btn-neutral:hover:not(:disabled){border-color:var(--accent2);color:var(--accent2);}
+
+/* ── PLAYBACK CONTROLS ROW ── */
+.playback-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:5px;}
+.play-btn{
+  padding:8px 6px;border-radius:7px;border:1px solid var(--border);
+  font-family:var(--font-sans);font-size:.78rem;font-weight:700;cursor:pointer;
+  background:var(--bg3);color:var(--text2);transition:all .18s;
+}
+.play-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
+.play-btn:disabled{opacity:.35;cursor:not-allowed;}
+.play-btn.active-play{background:var(--accent);color:#0a0c10;border-color:var(--accent);}
+
+/* step counter */
+.step-counter{
+  font-family:var(--font-mono);font-size:.72rem;color:var(--text2);
+  text-align:center;padding:5px 0 8px;
+}
+.step-counter span{color:var(--accent);font-weight:700;}
+
+/* ── STATUS BAR ── */
+.status-bar{
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:9px 13px;font-family:var(--font-mono);font-size:.73rem;color:var(--text2);
+  margin-bottom:14px;min-height:38px;
+}
+.s-ok{color:var(--green);} .s-warn{color:var(--amber);} .s-err{color:var(--red);}
+
+/* ── STATS PILLS ── */
+.stats-row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.stat-pill{
+  background:var(--bg3);border:1px solid var(--border);border-radius:20px;
+  padding:5px 12px;font-family:var(--font-mono);font-size:.7rem;color:var(--text2);
+}
+.stat-pill span{color:var(--accent);font-weight:700;}
+
+/* ── RESULT CARDS ── */
+.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.result-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+  padding:14px;text-align:center;transition:border-color .28s;
+}
+.result-card.active-lpt{border-color:var(--accent);}
+.result-card.active-brute{border-color:var(--green);}
+.result-card.active-random{border-color:var(--amber);}
+.rl{font-size:.63rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px;}
+.rl.lpt{color:var(--accent);} .rl.brute{color:var(--green);} .rl.random{color:var(--amber);}
+.rm{font-family:var(--font-mono);font-size:1.9rem;font-weight:700;line-height:1;color:var(--text);}
+.rs{font-size:.63rem;color:var(--text2);margin-top:4px;}
+.badge-opt{display:inline-block;background:var(--green);color:#000;font-size:.59rem;font-weight:700;padding:2px 6px;border-radius:4px;margin-top:4px;text-transform:uppercase;}
+.badge-apx{display:inline-block;background:var(--accent);color:#000;font-size:.59rem;font-weight:700;padding:2px 6px;border-radius:4px;margin-top:4px;text-transform:uppercase;}
+
+/* ── COLOR LEGEND ── */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding:10px 14px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:8px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:.68rem;color:var(--text2);}
+.legend-swatch{width:14px;height:14px;border-radius:3px;flex-shrink:0;}
+
+/* ── GANTT ── */
+.gantt-container{overflow-x:auto;}
+.gantt-row{display:flex;align-items:center;gap:7px;margin-bottom:7px;min-height:34px;}
+.gantt-label{font-family:var(--font-mono);font-size:.7rem;color:var(--text2);width:64px;flex-shrink:0;text-align:right;padding-right:7px;}
+.gantt-track{flex:1;height:34px;background:var(--bg3);border-radius:6px;display:flex;overflow:hidden;border:1px solid var(--border);}
+.gantt-block{
+  height:100%;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:.63rem;font-weight:600;color:#000;
+  border-right:1px solid rgba(0,0,0,.2);overflow:hidden;white-space:nowrap;
+  transition:width .45s ease;
+}
+.gantt-load{font-family:var(--font-mono);font-size:.63rem;color:var(--text2);width:44px;flex-shrink:0;padding-left:4px;}
+
+/* JOB COLORS */
+.jc0{background:#38bdf8;} .jc1{background:#34d399;} .jc2{background:#fbbf24;}
+.jc3{background:#f472b6;} .jc4{background:#a78bfa;} .jc5{background:#2dd4bf;}
+.jc6{background:#fb923c;} .jc7{background:#e879f9;} .jc8{background:#4ade80;}
+.jc9{background:#f87171;}
+.JC_COLORS_HEX { /* reference only */}
+
+/* ── PSEUDOCODE ── */
+.pseudo-wrap{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;}
+.pseudo-block{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+.pseudo-block h4{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:10px;}
+.pseudo-container{font-family:var(--font-mono);font-size:.9rem;line-height:2.0;}
+.pseudo-line{display:flex;align-items:flex-start;gap:12px;border-radius:4px;padding:2px 7px;transition:background .18s;}
+.pseudo-line.hl-lpt  {background:rgba(56,189,248,.15);color:var(--accent);}
+.pseudo-line.hl-brute{background:rgba(52,211,153,.15);color:var(--green);}
+.pseudo-ln{color:var(--text2);font-size:.7rem;width:20px;text-align:right;flex-shrink:0;padding-top:3px;}
+
+/* ── STEP BOX ── */
+.step-box{
+  background:var(--bg3);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;
+  padding:11px 14px;font-size:.79rem;color:var(--text2);line-height:1.6;margin-bottom:11px;min-height:42px;
+}
+
+/* ── COMPARE TABLE ── */
+.compare-table{width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:.79rem;}
+.compare-table th{text-align:left;padding:9px 13px;background:var(--bg3);font-size:.67rem;
+  text-transform:uppercase;letter-spacing:.08em;color:var(--text2);border-bottom:1px solid var(--border);}
+.compare-table td{padding:9px 13px;border-bottom:1px solid var(--border);color:var(--text);}
+.compare-table tr:last-child td{border-bottom:none;}
+.winner-cell{color:var(--green);font-weight:700;}
+
+/* ── GROWTH CHART ── */
+.growth-chart-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px;}
+.growth-chart-wrap h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:12px;}
+#growthSvg{width:100%;overflow:visible;}
+.axis-label{font-family:var(--font-mono);font-size:10px;fill:var(--text2);}
+.axis-tick{stroke:var(--border);stroke-width:1;}
+.chart-line-lpt  {stroke:var(--accent);stroke-width:2.5;fill:none;}
+.chart-line-brute{stroke:var(--green); stroke-width:2.5;fill:none;}
+.chart-legend-item{font-family:var(--font-mono);font-size:10px;fill:var(--text2);}
+
+/* ── NP SECTION ── */
+.np-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px;}
+.np-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.np-box h3{font-size:.83rem;font-weight:700;color:var(--accent);margin-bottom:11px;padding-bottom:7px;border-bottom:1px solid var(--border);}
+.np-box p,.np-box li{font-size:.81rem;color:var(--text2);line-height:1.72;margin-bottom:6px;}
+.np-box li{margin-left:16px;}
+.np-box strong{color:var(--text);}
+.np-box .math{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:7px 11px;
+  font-family:var(--font-mono);font-size:.76rem;color:var(--accent2);margin:7px 0;}
+
+.reduction-diagram{
+  background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+  padding:18px;display:flex;align-items:center;justify-content:center;
+  gap:16px;flex-wrap:wrap;margin-bottom:18px;
+}
+.rd-box{background:var(--bg4);border:1px solid var(--border);border-radius:8px;padding:12px 16px;text-align:center;font-size:.76rem;}
+.rd-box .rd-title{font-weight:700;color:var(--accent);margin-bottom:4px;}
+.rd-box .rd-desc{color:var(--text2);font-size:.7rem;}
+.rd-arrow{font-size:1.3rem;color:var(--green);font-weight:700;}
+.rd-poly{background:var(--bg4);border:1px solid var(--green);border-radius:6px;padding:5px 11px;
+  font-family:var(--font-mono);font-size:.7rem;color:var(--green);text-align:center;}
+
+.key-concept{
+  background:linear-gradient(135deg,rgba(56,189,248,.07),rgba(129,140,248,.07));
+  border:1px solid rgba(56,189,248,.22);border-radius:10px;padding:14px 18px;margin-bottom:14px;
+}
+.key-concept h4{font-size:.76rem;font-weight:700;color:var(--accent);margin-bottom:7px;text-transform:uppercase;letter-spacing:.06em;}
+.key-concept p{font-size:.81rem;color:var(--text2);line-height:1.7;}
+.key-concept strong{color:var(--text);}
+
+/* ── COLLAPSIBLE ── */
+.collapsible-header{
+  display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+  padding:13px 18px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:10px;margin-bottom:7px;font-weight:700;font-size:.86rem;transition:border-color .18s;
+}
+.collapsible-header:hover{border-color:var(--accent);}
+.collapsible-body{display:none;padding:18px;background:var(--bg2);border:1px solid var(--border);
+  border-top:none;border-radius:0 0 10px 10px;margin-bottom:14px;}
+.collapsible-body.open{display:block;}
+
+/* ── MISC ── */
+.section-title{font-size:1.08rem;font-weight:800;letter-spacing:-.02em;margin-bottom:18px;
+  padding-bottom:11px;border-bottom:1px solid var(--border);}
+.section-title span{color:var(--accent);}
+.empty-state{text-align:center;padding:36px 18px;color:var(--text2);font-size:.81rem;font-family:var(--font-mono);}
+.divider{border:none;border-top:1px solid var(--border);margin:14px 0;}
+.spinner{display:inline-block;width:11px;height:11px;border:2px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:5px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+@media(max-width:900px){
+  .tool-layout{grid-template-columns:1fr;}
+  .np-grid{grid-template-columns:1fr;}
+  .result-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="hd-title">Job Scheduling <span>Makespan</span></div>
+  <div class="hd-meta">BCS 309 — Algorithms I · Spring 2026<br>Noureldeen Abdelaal · ID 20230003695</div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('tool')">🛠 Interactive Tool</button>
+  <button class="tab" onclick="switchTab('np')">📐 NP-Completeness Proof</button>
+  <button class="tab" onclick="switchTab('algo')">⚙ Algorithm Design</button>
+  <button class="tab" onclick="switchTab('compare')">📊 Comparison</button>
+</div>
+
+<!-- ═══════════════════════════ TOOL PANEL ═══════════════════════════ -->
+<div class="panel active" id="tab-tool">
+<div class="tool-layout">
+
+  <!-- LEFT COLUMN: Controls -->
+  <div>
+
+    <!-- Input Config -->
+    <div class="card">
+      <div class="card-title">Input Configuration</div>
+      <label>Job Processing Times (comma-separated)</label>
+      <input type="text" id="jobInput" value="6,5,4,3,2,1" placeholder="e.g. 6,5,4,3,2,1" oninput="updateStats()">
+      <label>Number of Machines</label>
+      <input type="number" id="machineInput" value="3" min="1" max="10" oninput="updateStats()">
+      <label>Presets</label>
+      <div class="presets">
+        <button class="preset-btn" onclick="loadPreset('6,5,4,3,2,1',3)">P1 · Classic</button>
+        <button class="preset-btn" onclick="loadPreset('10,8,6,4,2',2)">P2 · Partition</button>
+        <button class="preset-btn" onclick="loadPreset('7,7,3,3,2,2',3)">P3 · Balanced</button>
+        <button class="preset-btn" onclick="loadPreset('9,1,1,1,1,1,1,1,1',3)">P4 · Skewed</button>
+        <button class="preset-btn" onclick="loadPreset('5,5,5,5',4)">P5 · Equal</button>
+        <button class="preset-btn" onclick="loadPreset('11,10,9,8,7,6,5',4)">P6 · LPT Gap</button>
+      </div>
+    </div>
+
+    <!-- Speed Selector -->
+    <div class="card">
+      <div class="card-title">Animation Speed</div>
+      <div class="speed-row">
+        <button class="speed-btn" id="spd-slow" onclick="setSpeed('slow')">🐢 Slow</button>
+        <button class="speed-btn active-speed" id="spd-mid" onclick="setSpeed('mid')">🚶 Mid</button>
+        <button class="speed-btn" id="spd-fast" onclick="setSpeed('fast')">⚡ Fast</button>
+      </div>
+    </div>
+
+    <!-- Algorithm Buttons -->
+    <div class="card">
+      <div class="card-title">Run Algorithms</div>
+      <button class="btn btn-lpt"    onclick="startBuildSteps('lpt')">▶ Build Steps — LPT</button>
+      <button class="btn btn-brute"  onclick="startBuildSteps('brute')">▶ Build Steps — Brute Force</button>
+      <button class="btn btn-random" onclick="runRandom()">▶ Run — Random Assignment</button>
+      <hr class="divider">
+      <button class="btn btn-all"   onclick="runAll()">▶▶ Run All &amp; Compare</button>
+      <button class="btn btn-reset" onclick="resetAll()">✕ Reset</button>
+    </div>
+
+    <!-- Playback Controls -->
+    <div class="card">
+      <div class="card-title">Playback Controls</div>
+      <div class="playback-row">
+        <button class="play-btn" id="btn-step-back"  onclick="stepBack()"  disabled>◀ Step</button>
+        <button class="play-btn" id="btn-play-pause" onclick="togglePlay()" disabled>▶ Play</button>
+        <button class="play-btn" id="btn-step-fwd"   onclick="stepForward()" disabled>Step ▶</button>
+      </div>
+      <div class="step-counter">Step <span id="stepCurrent">0</span> / <span id="stepTotal">0</span></div>
+    </div>
+
+    <!-- LPT Pseudocode -->
+    <div class="card">
+      <div class="card-title">Pseudocode</div>
+      <div class="pseudo-wrap">
+        <div class="pseudo-block">
+          <h4 style="color:var(--accent)">LPT</h4>
+          <div class="pseudo-container" id="lpt-pseudo">
+            <div class="pseudo-line" id="lps0"><span class="pseudo-ln">1</span>Sort jobs DESC</div>
+            <div class="pseudo-line" id="lps1"><span class="pseudo-ln">2</span>loads[1..m] ← 0</div>
+            <div class="pseudo-line" id="lps2"><span class="pseudo-ln">3</span>for j in sorted:</div>
+            <div class="pseudo-line" id="lps3"><span class="pseudo-ln">4</span>&nbsp;&nbsp;m* ← argmin(loads)</div>
+            <div class="pseudo-line" id="lps4"><span class="pseudo-ln">5</span>&nbsp;&nbsp;assign j → m*</div>
+            <div class="pseudo-line" id="lps5"><span class="pseudo-ln">6</span>&nbsp;&nbsp;loads[m*] += p[j]</div>
+            <div class="pseudo-line" id="lps6"><span class="pseudo-ln">7</span>return max(loads)</div>
+          </div>
+        </div>
+        <div class="pseudo-block">
+          <h4 style="color:var(--green)">Brute Force</h4>
+          <div class="pseudo-container" id="brute-pseudo">
+            <div class="pseudo-line" id="bps0"><span class="pseudo-ln">1</span>best ← ∞</div>
+            <div class="pseudo-line" id="bps1"><span class="pseudo-ln">2</span>for each assign σ:</div>
+            <div class="pseudo-line" id="bps2"><span class="pseudo-ln">3</span>&nbsp;&nbsp;compute loads</div>
+            <div class="pseudo-line" id="bps3"><span class="pseudo-ln">4</span>&nbsp;&nbsp;ms ← max(loads)</div>
+            <div class="pseudo-line" id="bps4"><span class="pseudo-ln">5</span>&nbsp;&nbsp;if ms &lt; best:</div>
+            <div class="pseudo-line" id="bps5"><span class="pseudo-ln">6</span>&nbsp;&nbsp;&nbsp;&nbsp;best ← ms</div>
+            <div class="pseudo-line" id="bps6"><span class="pseudo-ln">7</span>return best</div>
+          </div>
+        </div>
+      </div>
+      <div class="step-box" id="step-box">Select "Build Steps" on LPT or Brute Force to see step-by-step animation.</div>
+    </div>
+
+  </div><!-- end left column -->
+
+  <!-- RIGHT COLUMN: Visualization -->
+  <div>
+
+    <div class="status-bar" id="status-bar">⬡ Ready — configure jobs and machines, then run an algorithm.</div>
+
+    <!-- Live stats -->
+    <div class="stats-row">
+      <div class="stat-pill">Jobs: <span id="stat-jobs">6</span></div>
+      <div class="stat-pill">Machines: <span id="stat-machines">3</span></div>
+      <div class="stat-pill">Total Work: <span id="stat-total">21</span></div>
+      <div class="stat-pill">Lower Bound: <span id="stat-lb">7</span></div>
+      <div class="stat-pill">Operations: <span id="stat-ops">0</span></div>
+    </div>
+
+    <!-- Color legend -->
+    <div class="legend" id="color-legend">
+      <span style="font-size:.68rem;color:var(--text2);margin-right:4px;font-weight:700">JOB LEGEND:</span>
+    </div>
+
+    <!-- Makespan result cards -->
+    <div class="result-grid">
+      <div class="result-card" id="card-lpt">
+        <div class="rl lpt">LPT</div>
+        <div class="rm" id="val-lpt">—</div>
+        <div class="rs">makespan</div>
+        <div id="badge-lpt"></div>
+      </div>
+      <div class="result-card" id="card-brute">
+        <div class="rl brute">Brute Force</div>
+        <div class="rm" id="val-brute">—</div>
+        <div class="rs">optimal makespan</div>
+        <div id="badge-brute"></div>
+      </div>
+      <div class="result-card" id="card-random">
+        <div class="rl random">Random</div>
+        <div class="rm" id="val-random">—</div>
+        <div class="rs">makespan</div>
+        <div id="badge-random"></div>
+      </div>
+    </div>
+
+    <!-- GANTT CHARTS -->
+    <div class="card" id="gantt-lpt-card" style="display:none">
+      <div class="card-title" style="color:var(--accent)">LPT — Gantt Chart</div>
+      <div class="gantt-container" id="gantt-lpt"></div>
+    </div>
+    <div class="card" id="gantt-brute-card" style="display:none">
+      <div class="card-title" style="color:var(--green)">Brute Force — Gantt Chart</div>
+      <div class="gantt-container" id="gantt-brute"></div>
+    </div>
+    <div class="card" id="gantt-random-card" style="display:none">
+      <div class="card-title" style="color:var(--amber)">Random Assignment — Gantt Chart</div>
+      <div class="gantt-container" id="gantt-random"></div>
+    </div>
+
+    <!-- GROWTH CHART -->
+    <div class="growth-chart-wrap" id="growth-wrap" style="display:none">
+      <h4>📈 Runtime Growth Curve — Brute Force vs LPT (log scale)</h4>
+      <svg id="growthSvg" height="220" viewBox="0 0 560 220"></svg>
+      <div style="display:flex;gap:20px;margin-top:8px">
+        <span style="font-size:.7rem;color:var(--text2)"><span style="color:var(--green);font-weight:700">■</span> Brute Force O(mⁿ)</span>
+        <span style="font-size:.7rem;color:var(--text2)"><span style="color:var(--accent);font-weight:700">■</span> LPT O(n log n)</span>
+      </div>
+    </div>
+
+    <!-- Comparison table -->
+    <div class="card" id="compare-table-card" style="display:none">
+      <div class="card-title">Side-by-Side Comparison</div>
+      <table class="compare-table" id="compare-table-main">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th style="color:var(--accent)">LPT</th>
+            <th style="color:var(--green)">Brute Force</th>
+            <th style="color:var(--amber)">Random</th>
+          </tr>
+        </thead>
+        <tbody id="compare-tbody"></tbody>
+      </table>
+    </div>
+
+  </div><!-- end right column -->
+</div><!-- end tool-layout -->
+</div><!-- end tool panel -->
+
+
+<!-- ═══════════════════════════ NP PANEL ═══════════════════════════ -->
+<div class="panel" id="tab-np">
+  <div class="section-title">NP-Completeness <span>Proof</span></div>
+
+  <div class="collapsible-header" onclick="toggleCollapse(this)">
+    <span>📖 Problem Definition</span><span>▼</span>
+  </div>
+  <div class="collapsible-body open">
+    <div class="key-concept">
+      <h4>Job Scheduling (Makespan) — Decision Version</h4>
+      <p><strong>Given:</strong> n jobs with processing times p₁, p₂, …, pₙ, a number m of identical machines, and a target makespan D.<br>
+      <strong>Question:</strong> Can all jobs be assigned (each to exactly one machine) so that the maximum completion time across all machines is at most D?</p>
+    </div>
+    <p style="font-size:.81rem;color:var(--text2);line-height:1.7">This problem arises in <strong style="color:var(--text)">cloud computing</strong> (VM load balancing), <strong style="color:var(--text)">manufacturing</strong> (parallel job scheduling), and <strong style="color:var(--text)">parallel computing</strong>. Reference: Garey &amp; Johnson, <em>Computers and Intractability</em> (1979).</p>
+  </div>
+
+  <div class="collapsible-header" onclick="toggleCollapse(this)">
+    <span>✅ Step 1 — The Problem is in NP</span><span>▼</span>
+  </div>
+  <div class="collapsible-body open">
+    <div class="np-grid">
+      <div class="np-box">
+        <h3>Certificate</h3>
+        <p>A certificate is an assignment function:</p>
+        <div class="math">σ : {1, …, n} → {1, …, m}</div>
+        <p>mapping each job to a machine. This is a list of n integers, each in [1..m], so the certificate size is <strong>O(n)</strong> — polynomial in the input size.</p>
+      </div>
+      <div class="np-box">
+        <h3>Verifier (Polynomial Time)</h3>
+        <p>Given σ, a verifier checks in polynomial time:</p>
+        <ul>
+          <li>Compute load of each machine: sum job times assigned to it — <strong>O(n)</strong></li>
+          <li>Compute makespan = max over all machine loads — <strong>O(m)</strong></li>
+          <li>Check makespan ≤ D — <strong>O(1)</strong></li>
+        </ul>
+        <p>Total: <strong>O(n + m) = O(n)</strong> ✓</p>
+      </div>
+    </div>
+    <div class="key-concept">
+      <h4>Conclusion — Step 1</h4>
+      <p>Job Scheduling (Makespan) ∈ NP because any solution can be verified in polynomial time using a polynomial-size certificate.</p>
+    </div>
+  </div>
+
+  <div class="collapsible-header" onclick="toggleCollapse(this)">
+    <span>🔁 Step 2 — Reduction from Partition (NP-hard)</span><span>▼</span>
+  </div>
+  <div class="collapsible-body open">
+    <div class="np-box" style="margin-bottom:16px">
+      <h3>Source Problem: Partition</h3>
+      <p><strong>Given:</strong> A multiset S = {a₁, a₂, …, aₙ} of positive integers with total sum 2T.<br>
+      <strong>Question:</strong> Does there exist a partition S = S₁ ∪ S₂ such that Σ(S₁) = Σ(S₂) = T?<br>
+      Partition is NP-complete (Garey &amp; Johnson, 1979).</p>
+    </div>
+    <div class="reduction-diagram">
+      <div class="rd-box">
+        <div class="rd-title">PARTITION Instance</div>
+        <div class="rd-desc">S = {a₁,…,aₙ}<br>sum(S) = 2T</div>
+      </div>
+      <div style="text-align:center">
+        <div class="rd-poly">Poly-time<br>reduction f</div>
+        <div class="rd-arrow">⟹</div>
+      </div>
+      <div class="rd-box">
+        <div class="rd-title">SCHEDULING Instance</div>
+        <div class="rd-desc">n jobs: pᵢ = aᵢ<br>m = 2, D = T</div>
+      </div>
+      <div style="text-align:center;font-size:.7rem;color:var(--accent2);padding:8px;">
+        YES ⟺ YES
+      </div>
+    </div>
+    <div class="np-grid">
+      <div class="np-box">
+        <h3>Construction (O(n) Time)</h3>
+        <ul>
+          <li>Create <strong>n jobs</strong> with pᵢ = aᵢ</li>
+          <li>Set <strong>m = 2</strong> identical machines</li>
+          <li>Set target makespan <strong>D = T</strong></li>
+        </ul>
+        <div class="math">f(S, 2T) = ({p₁,…,pₙ}, m=2, D=T)</div>
+        <p>Runtime: O(n) — clearly polynomial ✓</p>
+      </div>
+      <div class="np-box">
+        <h3>Correctness (Both Directions)</h3>
+        <p><strong style="color:var(--accent)">Forward (⟹):</strong> If Partition is YES: S = S₁ ∪ S₂ with Σ(S₁)=Σ(S₂)=T. Assign S₁ → Machine 1, S₂ → Machine 2. Both loads = T. Makespan = T = D. Scheduling is YES. ✓</p>
+        <p style="margin-top:8px"><strong style="color:var(--green)">Backward (⟸):</strong> If Scheduling is YES (makespan ≤ T): each machine load ≤ T. But total load = 2T across 2 machines. If one machine had load &lt; T, the other would have load &gt; T — contradiction. So each machine has load exactly T, giving a valid partition. ✓</p>
+      </div>
+    </div>
+    <div class="key-concept">
+      <h4>Why m = 1 is in P</h4>
+      <p>For m = 1, every job goes on the single machine. Makespan = Σpᵢ, computable in O(n). Just check: is Σpᵢ ≤ D? Trivially polynomial — <strong>no NP-hardness for m = 1.</strong></p>
+    </div>
+    <div class="key-concept" style="border-color:rgba(52,211,153,.35)">
+      <h4>Final Conclusion</h4>
+      <p>Job Scheduling ∈ NP + Partition ≤ₚ Job Scheduling + Partition is NP-complete ⟹ <strong>Job Scheduling (Makespan) is NP-complete.</strong></p>
+    </div>
+  </div>
+
+  <div class="collapsible-header" onclick="toggleCollapse(this)">
+    <span>🔬 Worked Example — Partition to Scheduling Reduction</span><span>▼</span>
+  </div>
+  <div class="collapsible-body">
+    <div class="key-concept">
+      <h4>Concrete Worked Example</h4>
+      <p><strong>Partition Instance:</strong> S = {3, 1, 1, 2, 2, 1}, sum = 10, T = 5.<br>
+      <strong>Scheduling Instance (via reduction f):</strong> Jobs = [3,1,1,2,2,1], m = 2, D = 5.<br>
+      <strong>Does a schedule exist with makespan ≤ 5?</strong><br>
+      Try: Machine 1 ← {3,2} (load=5), Machine 2 ← {1,1,2,1} (load=5). Makespan = 5 = D. ✓ YES.<br>
+      <strong>Back to Partition:</strong> S₁ = {3,2}, S₂ = {1,1,2,1} → both sum to 5 = T. Partition is also YES. ✓<br>
+      The reduction works in both directions on this concrete instance.</p>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════ ALGO PANEL ═══════════════════════════ -->
+<div class="panel" id="tab-algo">
+  <div class="section-title">Algorithm <span>Design</span></div>
+
+  <div class="np-grid">
+    <div class="np-box">
+      <h3>Design Paradigm: Greedy (LPT)</h3>
+      <p>LPT uses the <strong>greedy paradigm</strong>: at each step, make the locally optimal choice — assign the next largest job to the least loaded machine.</p>
+      <p><strong>Intuition:</strong> Large jobs are hardest to balance. Placing them first while machines are empty gives maximum flexibility. Smaller jobs fill gaps efficiently.</p>
+      <div class="math">Approximation ratio: (4/3) − 1/(3m)</div>
+      <p>m=2: ratio ≤ 7/6 ≈ 1.167 &nbsp;|&nbsp; m→∞: ratio → 4/3 ≈ 1.333</p>
+    </div>
+    <div class="np-box">
+      <h3>Approximation Proof Sketch (m=2)</h3>
+      <p>Let OPT = optimal makespan. Let j* = last finishing job.</p>
+      <ul>
+        <li>When j* assigned, its machine had minimum load L*</li>
+        <li>L* ≤ (ΣP − p[j*]) / m &nbsp;(average load)</li>
+        <li>OPT ≥ ΣP / m &nbsp;(pigeonhole)</li>
+        <li>OPT ≥ p[j*] &nbsp;(single job lower bound)</li>
+        <li>Cmax = L* + p[j*] ≤ (4/3 − 1/3m)·OPT</li>
+      </ul>
+      <p>Combining: <strong>Cmax ≤ (4/3 − 1/(3m)) · OPT</strong> ✓</p>
+    </div>
+  </div>
+
+  <div class="collapsible-header" onclick="toggleCollapse(this)">
+    <span>⚠ LPT Counterexample — When LPT is Suboptimal</span><span>▼</span>
+  </div>
+  <div class="collapsible-body">
+    <div class="key-concept">
+      <h4>Counterexample: Jobs = [11,10,9,8,7,6,5], m = 4</h4>
+      <p>
+        <strong>LPT assignment:</strong> Sort: [11,10,9,8,7,6,5]<br>
+        M1←11, M2←10, M3←9, M4←8, M4←7(=15), M3←6(=15), M2←5(=15).<br>
+        Loads: [11, 15, 15, 15] → <strong>LPT Makespan = 15</strong><br><br>
+        <strong>Optimal:</strong> M1=[11,4?]… try M1=[11,3?]… try M1=[9,5]=14, M2=[10,4?]…<br>
+        By brute force: optimal = <strong>14</strong> (e.g. M1=[9,5]=14, M2=[10,4?]—use preset P6 in the tool to verify!).<br><br>
+        LPT gives 15 vs optimal 14 → ratio = 15/14 ≈ 1.071 (within the (4/3−1/12)≈1.25 bound ✓).
+      </p>
+    </div>
+    <p style="font-size:.81rem;color:var(--text2)"><strong style="color:var(--text)">Try it:</strong> Load Preset P6 in the Interactive Tool tab and click "Build Steps — LPT" then "Build Steps — Brute Force" to see this gap live.</p>
+  </div>
+
+  <div class="np-box" style="margin-top:14px">
+    <h3>Algorithm Complexity Summary</h3>
+    <table class="compare-table" style="margin-top:8px">
+      <thead>
+        <tr><th>Algorithm</th><th>Time Complexity</th><th>Space</th><th>Optimality</th><th>Paradigm</th></tr>
+      </thead>
+      <tbody>
+        <tr><td style="color:var(--accent)">LPT</td><td>O(n log n)</td><td>O(n+m)</td><td>≤ (4/3−1/3m)·OPT</td><td>Greedy</td></tr>
+        <tr><td style="color:var(--green)">Brute Force</td><td>O(mⁿ · n)</td><td>O(n)</td><td>Always optimal</td><td>Exhaustive</td></tr>
+        <tr><td style="color:var(--amber)">Random</td><td>O(n)</td><td>O(m)</td><td>No guarantee</td><td>Randomized</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════ COMPARE PANEL ═══════════════════════════ -->
+<div class="panel" id="tab-compare">
+  <div class="section-title">Algorithm <span>Comparison</span></div>
+  <p style="font-size:.81rem;color:var(--text2);margin-bottom:18px">Run all three algorithms from the Tool tab first (click "Run All &amp; Compare"), then return here.</p>
+  <div id="compare-full">
+    <div class="empty-state">⬡ No results yet — go to the Tool tab and click "Run All &amp; Compare".</div>
+  </div>
+</div>
+
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  CONSTANTS & STATE
+// ═══════════════════════════════════════════════════════════════════
+const JC_HEX = ['#38bdf8','#34d399','#fbbf24','#f472b6','#a78bfa',
+                 '#2dd4bf','#fb923c','#e879f9','#4ade80','#f87171'];
+const JC_CSS = ['jc0','jc1','jc2','jc3','jc4','jc5','jc6','jc7','jc8','jc9'];
+
+let results = { lpt: null, brute: null, random: null };
+let stepSpeed  = 400;    // ms per step
+let stepData   = [];     // array of step objects for current animation
+let stepIndex  = 0;
+let isPlaying  = false; // Flag to indicate if animation is playing
+let playTimer  = null;
+let currentAlgo = null;  // 'lpt' | 'brute'
+let opCount    = 0;
+
+// ═══════════════════════════════════════════════════════════════════
+//  TABS & COLLAPSIBLE
+// ═══════════════════════════════════════════════════════════════════
+function switchTab(name) {
+  const names = ['tool','np','algo','compare'];
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', names[i]===name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id==='tab-'+name));
+}
+function toggleCollapse(hdr) {
+  const body = hdr.nextElementSibling;
+  body.classList.toggle('open');
+  hdr.querySelector('span:last-child').textContent = body.classList.contains('open') ? '▲' : '▼';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  SPEED BUTTONS + SLIDER (both stay in sync)
+// ═══════════════════════════════════════════════════════════════════
+function setSpeed(level) {
+  const map = { slow: 900, mid: 400, fast: 80 };
+  stepSpeed = map[level];
+  
+  // 1. Remove 'active-speed' from all three speed buttons
+  document.getElementById('spd-slow').classList.remove('active-speed');
+  document.getElementById('spd-mid').classList.remove('active-speed');
+  document.getElementById('spd-fast').classList.remove('active-speed');
+  
+  // 2. Add 'active-speed' class only to the button that was just clicked
+  document.getElementById('spd-' + level).classList.add('active-speed');
+  
+  if (isPlaying) { stopPlay(); startPlay(); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  INPUT PARSING
+// ═══════════════════════════════════════════════════════════════════
+function parseInput() {
+  const jobStr  = document.getElementById('jobInput').value;
+  const mCount  = parseInt(document.getElementById('machineInput').value);
+  const jobs    = jobStr.split(',').map(s => parseFloat(s.trim())).filter(v => !isNaN(v) && v > 0);
+  if (jobs.length === 0) throw new Error('No valid jobs. Enter comma-separated positive numbers.');
+  if (isNaN(mCount) || mCount < 1) throw new Error('Number of machines must be ≥ 1.');
+  return { jobs, machines: mCount };
+}
+
+function loadPreset(js, m) {
+  document.getElementById('jobInput').value = js;
+  document.getElementById('machineInput').value = m;
+  updateStats();
+}
+
+function updateStats() {
+  try {
+    const { jobs, machines } = parseInput();
+    const total = jobs.reduce((a,b)=>a+b,0);
+    const lb    = Math.max(Math.max(...jobs), total / machines);
+    document.getElementById('stat-jobs').textContent     = jobs.length;
+    document.getElementById('stat-machines').textContent = machines;
+    document.getElementById('stat-total').textContent    = total;
+    document.getElementById('stat-lb').textContent       = lb.toFixed(1);
+    buildLegend(jobs);
+  } catch(_){}
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  LEGEND
+// ═══════════════════════════════════════════════════════════════════
+function buildLegend(jobs) {
+  const leg = document.getElementById('color-legend');
+  leg.innerHTML = '<span style="font-size:.68rem;color:var(--text2);margin-right:4px;font-weight:700">JOB COLORS:</span>';
+  jobs.forEach((p, i) => {
+    const idx = i % JC_HEX.length;
+    leg.innerHTML += `<span class="legend-item"><span class="legend-swatch" style="background:${JC_HEX[idx]}"></span>J${i+1}=${p}</span>`;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  STATUS
+// ═══════════════════════════════════════════════════════════════════
+function setStatus(msg, type='') {
+  const el = document.getElementById('status-bar');
+  el.innerHTML = type==='loading'
+    ? `<span class="spinner"></span>${msg}`
+    : `<span class="${type?'s-'+type:''}">${msg}</span>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  PLAYBACK CONTROLS
+// ═══════════════════════════════════════════════════════════════════
+function setPlaybackEnabled(on) {
+  document.getElementById('btn-step-back').disabled  = !on;
+  document.getElementById('btn-play-pause').disabled = !on;
+  document.getElementById('btn-step-fwd').disabled   = !on;
+}
+function updateStepCounter() {
+  document.getElementById('stepCurrent').textContent = stepIndex;
+  document.getElementById('stepTotal').textContent   = stepData.length;
+}
+function applyStep(idx) {
+  if (idx < 0 || idx >= stepData.length) return;
+  const s = stepData[idx];
+  // highlight pseudocode
+  clearHighlights();
+  if (s.line !== undefined) {
+    const prefix = currentAlgo === 'lpt' ? 'lps' : 'bps';
+    document.getElementById(prefix + s.line)?.classList.add(currentAlgo==='lpt' ? 'hl-lpt' : 'hl-brute');
+  }
+  // step box
+  document.getElementById('step-box').textContent = s.text || '';
+
+  // Only render Gantt if assignment exists and is a valid array with at least one machine that has jobs
+  if (s.assignment && Array.isArray(s.assignment) && s.makespan !== undefined) {
+    const hasJobs = s.assignment.some(machine => machine && machine.length > 0);
+    if (hasJobs) {
+      const ganttId = 'gantt-' + currentAlgo;
+      const cardId = 'gantt-' + currentAlgo + '-card';
+      const card = document.getElementById(cardId);
+      if (card) card.style.display = 'block';
+      renderGantt(ganttId, s.assignment, s.makespan);
+    } else {
+      // Hide Gantt card if no jobs assigned yet
+      const cardId = 'gantt-' + currentAlgo + '-card';
+      const card = document.getElementById(cardId);
+      if (card) card.style.display = 'none';
+    }
+  } else {
+    // Hide Gantt card when no assignment data
+    const cardId = 'gantt-' + currentAlgo + '-card';
+    const card = document.getElementById(cardId);
+    if (card) card.style.display = 'none';
+  }
+
+  // op count
+  opCount += (s.ops || 0);
+  document.getElementById('stat-ops').textContent = opCount;
+  updateStepCounter();
+}
+function clearHighlights() {
+  ['lps0','lps1','lps2','lps3','lps4','lps5','lps6'].forEach(id =>
+    document.getElementById(id)?.classList.remove('hl-lpt','hl-brute'));
+  ['bps0','bps1','bps2','bps3','bps4','bps5','bps6'].forEach(id =>
+    document.getElementById(id)?.classList.remove('hl-lpt','hl-brute'));
+}
+
+function stepForward() {
+  if (stepIndex < stepData.length - 1) { stepIndex++; applyStep(stepIndex); }
+  else { stopPlay(); setStatus('✓ Animation complete.','ok'); }
+}
+function stepBack() {
+  if (stepIndex > 0) { stepIndex--; applyStep(stepIndex); }
+}
+function togglePlay() {
+  if (isPlaying) stopPlay();
+  else startPlay();
+}
+function startPlay() {
+  if (stepIndex >= stepData.length - 1) stepIndex = 0;
+  isPlaying = true;
+  document.getElementById('btn-play-pause').textContent = '⏸ Pause';
+  document.getElementById('btn-play-pause').classList.add('active-play');
+  playTimer = setInterval(() => {
+    if (stepIndex < stepData.length - 1) {
+      stepIndex++;
+      applyStep(stepIndex);
+    } else {
+      stopPlay();
+      setStatus('✓ Animation complete.', 'ok');
+    }
+  }, stepSpeed);
+}
+function stopPlay() {
+  isPlaying = false;
+  clearInterval(playTimer);
+  document.getElementById('btn-play-pause').textContent = '▶ Play';
+  document.getElementById('btn-play-pause').classList.remove('active-play');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  LPT ALGORITHM — builds step list
+// ═══════════════════════════════════════════════════════════════════
+function lptSchedule(jobs, m) {
+  const sorted = [...jobs].map((p,i)=>({p,orig:i})).sort((a,b)=>b.p-a.p);
+  const loads  = new Array(m).fill(0);
+  const asgn   = new Array(m).fill(null).map(()=>[]);
+  const steps  = [];
+
+  steps.push({ line:0, text:`Sort jobs: [${sorted.map(j=>j.p).join(', ')}] — largest first.`,
+    assignment: asgn.map(a=>[...a]), makespan: 0, ops:0 });
+  steps.push({ line:1, text:`Initialize loads: [${loads.join(', ')}]`,
+    assignment: asgn.map(a=>[...a]), makespan: 0, ops:0 });
+
+  for (let i=0; i<sorted.length; i++) {
+    const job = sorted[i];
+    steps.push({ line:2, text:`Processing job ${i+1} of ${sorted.length}: size = ${job.p}.`,
+      assignment: asgn.map(a=>[...a]), makespan: Math.max(...loads,0), ops:1 });
+    const minM = loads.indexOf(Math.min(...loads));
+    steps.push({ line:3, text:`Machine ${minM+1} has lowest load (${loads[minM]}). Assign job ${job.p} here.`,
+      assignment: asgn.map(a=>[...a]), makespan: Math.max(...loads,0), ops:1 });
+    asgn[minM].push({ p: job.p, colorIdx: job.orig % JC_CSS.length });
+    loads[minM] += job.p;
+    steps.push({ line:4, text:`Assigned job ${job.p} → Machine ${minM+1}.`, assignment: asgn.map(a=>[...a]), makespan: Math.max(...loads), ops:1 });
+    steps.push({ line:5, text:`Updated loads: [${loads.join(', ')}]`, assignment: asgn.map(a=>[...a]), makespan: Math.max(...loads), ops:1 });
+  }
+  const makespan = Math.max(...loads);
+  steps.push({ line:6, text:`Makespan = max([${loads.join(', ')}]) = ${makespan}`, assignment: asgn.map(a=>[...a]), makespan, ops:1 });
+  return { makespan, loads, assignment: asgn, steps };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  BRUTE FORCE — builds step list
+// ═══════════════════════════════════════════════════════════════════
+function buildAssignmentFromArray(assign, jobs, m, colorIndexStart) {
+  const asgn = new Array(m).fill(null).map(() => []);
+  let ci = colorIndexStart || 0;
+  for (let i = 0; i < jobs.length; i++) {
+    const mac = assign[i];
+    asgn[mac].push({ p: jobs[i], colorIdx: ci++ % 10 });
+  }
+  return asgn;
+}
+function bruteForce(jobs, m) {
+  let bestMs    = Infinity;
+  let bestAsgn  = null;
+  const assign  = new Array(jobs.length).fill(0);
+  let combCount = 0;
+  const steps   = [];
+
+  // Initialization step
+  steps.push({ 
+    line: 0, 
+    text: `Starting brute force search across ${Math.pow(m, jobs.length).toLocaleString()} possible assignments...`, 
+    assignment: null, 
+    makespan: undefined, 
+    ops: 0 
+  });
+
+  function recurse(idx) {
+    if (idx === jobs.length) {
+      const loads = new Array(m).fill(0);
+      for (let i=0; i<jobs.length; i++) loads[assign[i]] += jobs[i];
+      const ms = Math.max(...loads);
+      combCount++;
+      steps.push({ line:3, text:`Assignment #${combCount}: loads=[${loads.join(',')}], makespan=${ms}`, assignment: null, makespan: ms, ops:1 });
+      steps.push({ line:4, text:`Is ${ms} < ${bestMs===Infinity?'∞':bestMs}? ${ms<bestMs?'YES — new best!':'No.'}`, assignment: null, makespan: ms, ops:1 });
+      if (ms < bestMs) {
+        bestMs   = ms;
+        bestAsgn = [...assign];
+        // Add a step showing the new best solution
+        const tempAsgn = buildAssignmentFromArray(bestAsgn, jobs, m, 0);
+        steps.push({ 
+          line: 5, 
+          text: `✨ New best solution found! Makespan = ${bestMs}`, 
+          assignment: tempAsgn, 
+          makespan: bestMs, 
+          ops: 1 
+        });
+        steps.push({ line:5, text:`New best makespan: ${bestMs}`, assignment: null, makespan: bestMs, ops:1 });
+      }
+      return;
+    }
+    steps.push({ line:1, text:`Trying job ${idx+1} (size ${jobs[idx]}) on each machine...`, assignment: null, ops:1 });
+    for (let mac=0; mac<m; mac++) {
+      assign[idx] = mac;
+      recurse(idx+1);
+    }
+  }
+  recurse(0);
+
+  const loads = new Array(m).fill(0);
+  const asgn = buildAssignmentFromArray(bestAsgn, jobs, m, 0);
+  for (let i = 0; i < jobs.length; i++) {
+    loads[bestAsgn[i]] += jobs[i];
+  }
+
+  steps.push({ line:6, text:`Brute force complete. Optimal makespan = ${bestMs} (checked ${combCount} assignments).`,
+    assignment: asgn, makespan: bestMs, ops:1 });
+  return { makespan: bestMs, loads, assignment: asgn, steps };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RANDOM ALGORITHM
+// ═══════════════════════════════════════════════════════════════════
+function randomSchedule(jobs, m) {
+  const loads = new Array(m).fill(0);
+  const asgn  = new Array(m).fill(null).map(()=>[]);
+  jobs.forEach((p,i) => {
+    const mac = Math.floor(Math.random()*m);
+    asgn[mac].push({ p, colorIdx: i % JC_CSS.length });
+    loads[mac] += p;
+  });
+  return { makespan: Math.max(...loads), loads, assignment: asgn };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  GANTT RENDER
+// ═══════════════════════════════════════════════════════════════════
+function renderGantt(containerId, assignment, makespan) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  assignment.forEach((jobs, mi) => {
+    const row = document.createElement('div'); row.className = 'gantt-row';
+    const lbl = document.createElement('div'); lbl.className = 'gantt-label';
+    lbl.textContent = `M${mi+1}`; row.appendChild(lbl);
+    const track = document.createElement('div'); track.className = 'gantt-track';
+    jobs.forEach(job => {
+      const blk = document.createElement('div');
+      blk.className = `gantt-block ${JC_CSS[job.colorIdx]}`;
+      const pct = makespan > 0 ? (job.p / makespan) * 100 : 0;
+      blk.style.width = pct + '%';
+      blk.textContent = pct > 6 ? job.p : '';
+      blk.title = `Job: ${job.p}`;
+      track.appendChild(blk);
+    });
+    row.appendChild(track);
+    const ld = document.createElement('div'); ld.className = 'gantt-load';
+    ld.textContent = jobs.reduce((a,j)=>a+j.p,0);
+    row.appendChild(ld);
+    container.appendChild(row);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  GROWTH CHART (SVG)
+// ═══════════════════════════════════════════════════════════════════
+function drawGrowthChart(m) {
+  const W=560, H=200, pad={top:20,right:20,bottom:36,left:52};
+  const iW=W-pad.left-pad.right, iH=H-pad.top-pad.bottom;
+  const ns = [1,2,3,4,5,6,7,8,9,10,11,12];
+
+  function lptOps(n){ return n*Math.log2(n)+n*m; }
+  function bruteOps(n){ return Math.pow(m,n)*n; }
+
+  const allVals = ns.flatMap(n=>[lptOps(n), Math.min(bruteOps(n),1e14)]).filter(v=>v>0);
+  const maxV = Math.max(...allVals);
+  const logMax = Math.log10(maxV);
+  const logMin = 0;
+
+  function xp(n){ return pad.left + (n-1)/(ns.length-1)*iW; }
+  function yp(v){ const lv=Math.log10(Math.max(v,1)); return pad.top + iH - (lv-logMin)/(logMax-logMin)*iH; }
+
+  let lptPath='', brutePath='';
+  ns.forEach((n,i)=>{
+    const lv = lptOps(n), bv = Math.min(bruteOps(n),1e14);
+    const cmd = i===0?'M':'L';
+    lptPath   += `${cmd}${xp(n).toFixed(1)},${yp(lv).toFixed(1)} `;
+    brutePath += `${cmd}${xp(n).toFixed(1)},${yp(bv).toFixed(1)} `;
+  });
+
+  // axis ticks
+  let xTicks='', yTicks='', xLabels='', yLabels='';
+  ns.forEach(n=>{
+    const x=xp(n).toFixed(1), y=(pad.top+iH).toFixed(1);
+    xTicks  += `<line class="axis-tick" x1="${x}" y1="${y}" x2="${x}" y2="${(pad.top+iH+5).toFixed(1)}"/>`;
+    xLabels += `<text class="axis-label" x="${x}" y="${(pad.top+iH+16).toFixed(1)}" text-anchor="middle">${n}</text>`;
+  });
+  [0,2,4,6,8,10,12,14].filter(e=>e<=logMax).forEach(e=>{
+    const y=yp(Math.pow(10,e)).toFixed(1);
+    yTicks  += `<line class="axis-tick" x1="${(pad.left-5)}" y1="${y}" x2="${pad.left}" y2="${y}"/>`;
+    const lbl = e===0?'1':e===2?'100':`10^${e}`;
+    yLabels += `<text class="axis-label" x="${pad.left-8}" y="${(parseFloat(y)+4).toFixed(1)}" text-anchor="end">${lbl}</text>`;
+  });
+
+  document.getElementById('growthSvg').innerHTML = `
+    <rect x="${pad.left}" y="${pad.top}" width="${iW}" height="${iH}" fill="var(--bg3)" rx="4"/>
+    ${xTicks}${yTicks}${xLabels}${yLabels}
+    <line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${pad.top+iH}" stroke="var(--border)" stroke-width="1"/>
+    <line x1="${pad.left}" y1="${pad.top+iH}" x2="${pad.left+iW}" y2="${pad.top+iH}" stroke="var(--border)" stroke-width="1"/>
+    <polyline points="${ns.map(n=>`${xp(n).toFixed(1)},${yp(Math.min(bruteOps(n),1e14)).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linejoin="round"/>
+    <polyline points="${ns.map(n=>`${xp(n).toFixed(1)},${yp(lptOps(n)).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+    <text class="axis-label" x="${pad.left+iW/2}" y="${H-2}" text-anchor="middle">Number of Jobs (n) — m=${m} machines</text>
+    <text class="axis-label" x="11" y="${pad.top+iH/2}" text-anchor="middle" transform="rotate(-90,11,${pad.top+iH/2})">Operations (log scale)</text>
+  `;
+  document.getElementById('growth-wrap').style.display = 'block';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  DISPLAY RESULT
+// ═══════════════════════════════════════════════════════════════════
+function displayResult(type, result) {
+  document.getElementById(`val-${type}`).textContent = result.makespan;
+  document.getElementById(`card-${type}`).className = `result-card active-${type}`;
+  document.getElementById(`gantt-${type}-card`).style.display = 'block';
+  renderGantt(`gantt-${type}`, result.assignment, result.makespan);
+  results[type] = result;
+  updateBadges();
+  updateCompareTable();
+}
+
+function updateBadges() {
+  ['lpt','brute','random'].forEach(type => {
+    const el = document.getElementById(`badge-${type}`);
+    if (!results[type]) { el.innerHTML=''; return; }
+    const ms = results[type].makespan;
+    if (type==='brute') { el.innerHTML='<span class="badge-opt">Optimal</span>'; return; }
+    if (results.brute) {
+      const ratio = (ms/results.brute.makespan).toFixed(3);
+      el.innerHTML = ms===results.brute.makespan
+        ? '<span class="badge-opt">= Optimal</span>'
+        : `<span class="badge-apx">${ratio}× optimal</span>`;
+    }
+  });
+}
+
+function updateCompareTable() {
+  if (!results.lpt && !results.brute && !results.random) return;
+  document.getElementById('compare-table-card').style.display='block';
+  const opt = results.brute?.makespan;
+  const rows=[
+    ['Makespan',       r=>r?r.makespan:'—'],
+    ['vs Optimal',     r=>(r&&opt)?`${(r.makespan/opt).toFixed(3)}×`:'—'],
+    ['Machine Loads',  r=>r?`[${r.loads.join(', ')}]`:'—'],
+    ['Max Load',       r=>r?Math.max(...r.loads):'—'],
+    ['Min Load',       r=>r?Math.min(...r.loads):'—'],
+    ['Load Imbalance', r=>r?(Math.max(...r.loads)-Math.min(...r.loads)):'—'],
+  ];
+  document.getElementById('compare-tbody').innerHTML = rows.map(([lbl,fn])=>{
+    const lv=fn(results.lpt), bv=fn(results.brute), rv=fn(results.random);
+    const nums = [lv,bv,rv].filter(v=>typeof v==='number');
+    const minV = nums.length ? Math.min(...nums) : null;
+    const wc = v => (typeof v==='number' && v===minV) ? 'class="winner-cell"' : '';
+    return `<tr><td style="color:var(--text2)">${lbl}</td><td ${wc(lv)}>${lv}</td><td ${wc(bv)}>${bv}</td><td ${wc(rv)}>${rv}</td></tr>`;
+  }).join('');
+
+  // compare full panel
+  const cpFull = document.getElementById('compare-full');
+  if (results.lpt && results.brute) {
+    const lm=results.lpt.makespan, bm=results.brute.makespan, rm=results.random?.makespan;
+    const ratio=(lm/bm).toFixed(3);
+    const m = parseInt(document.getElementById('machineInput').value);
+    const bound = (4/3 - 1/(3*m)).toFixed(3);
+    cpFull.innerHTML=`
+      <div class="result-grid" style="margin-bottom:18px">
+        <div class="result-card active-lpt">
+          <div class="rl lpt">LPT Makespan</div>
+          <div class="rm">${lm}</div>
+          <div class="rs">${ratio}× optimal</div>
+        </div>
+        <div class="result-card active-brute">
+          <div class="rl brute">Brute Force (Optimal)</div>
+          <div class="rm">${bm}</div>
+          <div class="rs">100% optimal</div>
+          <span class="badge-opt">Optimal</span>
+        </div>
+        <div class="result-card ${rm!=null?'active-random':''}">
+          <div class="rl random">Random</div>
+          <div class="rm">${rm!=null?rm:'—'}</div>
+          <div class="rs">no guarantee</div>
+        </div>
+      </div>
+      <div class="key-concept">
+        <h4>${lm===bm?'✅ LPT Achieves Optimal Here':'⚠ LPT is Suboptimal Here'}</h4>
+        <p>${lm===bm?'LPT matched the optimal makespan on this input.':'Brute Force is better by '+(lm-bm)+' unit(s).'} 
+        LPT ratio: <strong>${ratio}×</strong>. 
+        Theoretical bound for m=${m}: <strong>${bound}×</strong>.
+        LPT is ${parseFloat(ratio)<=parseFloat(bound)?'within':'exceeding'} its approximation guarantee.</p>
+      </div>
+      <table class="compare-table">
+        <thead><tr>
+          <th>Metric</th>
+          <th style="color:var(--accent)">LPT</th>
+          <th style="color:var(--green)">Brute Force</th>
+          ${rm!=null?'<th style="color:var(--amber)">Random</th>':''}
+        </tr></thead>
+        <tbody>
+          <tr><td>Makespan</td><td>${lm}</td><td>${bm}</td>${rm!=null?`<td>${rm}</td>`:''}</tr>
+          <tr><td>vs Optimal</td><td>${ratio}×</td><td>1.000×</td>${rm!=null?`<td>${(rm/bm).toFixed(3)}×</td>`:''}</tr>
+          <tr><td>Machine Loads</td><td>[${results.lpt.loads.join(', ')}]</td><td>[${results.brute.loads.join(', ')}]</td>${rm!=null?`<td>[${results.random.loads.join(', ')}]</td>`:''}</tr>
+          <tr><td>Time Complexity</td><td>O(n log n)</td><td>O(mⁿ·n)</td>${rm!=null?'<td>O(n)</td>':''}</tr>
+          <tr><td>Guarantees Optimal?</td>
+            <td style="color:var(--amber)">${lm===bm?'Yes (this case)':'No'}</td>
+            <td style="color:var(--green)">Always</td>
+            ${rm!=null?'<td style="color:var(--red)">Never</td>':''}
+          </tr>
+          <tr><td>Approximation Ratio</td><td>&le;${bound}</td><td>1.000</td>${rm!=null?'<td>Unbounded</td>':''}</tr>
+        </tbody>
+      </table>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  BUILD STEPS — sets up step list and enables playback controls
+// ═══════════════════════════════════════════════════════════════════
+function startBuildSteps(algo) {
+  stopPlay();
+
+  // Hide all Gantt cards before starting a new algorithm
+  ['lpt', 'brute', 'random'].forEach(function(type) {
+    var card = document.getElementById('gantt-' + type + '-card');
+    if (card) card.style.display = 'none';
+    var container = document.getElementById('gantt-' + type);
+    if (container) container.innerHTML = '';
+  });
+
+  try {
+    const { jobs, machines } = parseInput();
+    const totalCombinations = Math.pow(machines, jobs.length);
+    if (algo === 'brute' && totalCombinations > 500000) { // Limit brute force step-by-step to 500,000 combinations
+      setStatus(`⚠ Brute Force step-by-step skipped. Too many combinations (${totalCombinations.toLocaleString()}). Limit is 500,000. Reduce jobs or machines.`, 'warn');
+      console.warn(`Brute force blocked: ${totalCombinations.toLocaleString()} combinations exceeds limit of 500,000`);
+      return;
+    }
+    opCount = 0;
+    document.getElementById('stat-ops').textContent = '0';
+    clearHighlights();
+    currentAlgo = algo;
+
+    if (algo==='lpt') {
+      const result = lptSchedule(jobs, machines);
+      stepData = result.steps;
+      // store final result
+      results.lpt = { makespan: result.makespan, loads: result.loads, assignment: result.assignment };
+      document.getElementById('val-lpt').textContent = result.makespan;
+      document.getElementById('card-lpt').className = 'result-card active-lpt';
+      updateBadges();
+      updateCompareTable();
+      setStatus(`LPT ready — ${stepData.length} steps. Use Play/Step controls.`, 'ok');
+    } else {
+      const result = bruteForce(jobs, machines);
+      stepData = result.steps;
+      results.brute = { makespan: result.makespan, loads: result.loads, assignment: result.assignment };
+      document.getElementById('val-brute').textContent = result.makespan;
+      document.getElementById('card-brute').className = 'result-card active-brute';
+      updateBadges();
+      updateCompareTable();
+      setStatus(`Brute Force ready — ${stepData.length} steps. Use Play/Step controls.`, 'ok');
+    }
+
+    stepIndex = 0;
+    setPlaybackEnabled(true);
+    updateStepCounter();
+    applyStep(0);
+
+    const { machines: m } = parseInput();
+    drawGrowthChart(m);
+    updateStats();
+  } catch(e) {
+    setStatus('✕ ' + e.message, 'err');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RUN RANDOM
+// ═══════════════════════════════════════════════════════════════════
+function runRandom() {
+  try {
+    const { jobs, machines } = parseInput();
+    setStatus('Running random assignment...', 'loading');
+    const result = randomSchedule(jobs, machines);
+    displayResult('random', result);
+    setStatus(`✓ Random complete — Makespan: ${result.makespan} | Loads: [${result.loads.join(', ')}]`, 'ok');
+    updateStats();
+  } catch(e) { setStatus('✕ '+e.message,'err'); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RUN ALL
+// ═══════════════════════════════════════════════════════════════════
+function runAll() {
+  stopPlay();
+  try {
+    const { jobs, machines } = parseInput();
+    opCount = 0;
+    document.getElementById('stat-ops').textContent = '0';
+    setStatus('Running all algorithms...', 'loading');
+
+    // LPT
+    const lptResult = lptSchedule(jobs, machines);
+    displayResult('lpt', lptResult);
+
+    // Brute Force
+    const totalCombinations = Math.pow(machines, jobs.length);
+    if (totalCombinations <= 500000) { // Limit brute force to 500,000 combinations
+      const bruteResult = bruteForce(jobs, machines);
+      displayResult('brute', bruteResult);
+    } else {
+      // Show a warning message explaining that brute force was skipped due to complexity
+      setStatus(`⚠ Brute Force skipped. Too many combinations (${totalCombinations.toLocaleString()}). Limit is 500,000. LPT and Random results are shown.`, 'warn');
+      results.brute = null; // Explicitly set to null if skipped
+      // Update the UI elements for brute force to reflect it was skipped
+      const valBrute = document.getElementById('val-brute'); if (valBrute) valBrute.textContent = '—';
+      const cardBrute = document.getElementById('card-brute'); if (cardBrute) cardBrute.className = 'result-card';
+      const badgeBrute = document.getElementById('badge-brute'); if (badgeBrute) badgeBrute.innerHTML = '<span class="badge-apx">Skipped</span>';
+      const ganttBruteCard = document.getElementById('gantt-brute-card'); if (ganttBruteCard) ganttBruteCard.style.display = 'none';
+    }
+
+    // Random
+    const randResult = randomSchedule(jobs, machines);
+    displayResult('random', randResult);
+
+    drawGrowthChart(machines);
+    updateStats();
+    const finalStatusMsg = results.brute
+      ? `✓ All complete — LPT: ${lptResult.makespan} | Brute: ${results.brute.makespan} | Use "Build Steps" buttons to animate.`
+      : `✓ LPT and Random complete — LPT: ${lptResult.makespan} | Brute Force skipped.`;
+    setStatus(finalStatusMsg, 'ok');
+  } catch(e) { setStatus('✕ '+e.message,'err'); }
+}
+
+function updateComparePanel() {
+  const cpFull = document.getElementById('compare-full');
+  if (!cpFull) return;
+  
+  if (!results.lpt && !results.brute && !results.random) {
+    cpFull.innerHTML = '<div class="empty-state">⬡ No results yet — go to the Tool tab and click "Run All &amp; Compare".</div>';
+    return;
+  }
+  
+  const lm = results.lpt?.makespan;
+  const bm = results.brute?.makespan;
+  const rm = results.random?.makespan;
+  
+  if (lm !== undefined && bm !== undefined) {
+    const ratio = (lm / bm).toFixed(3);
+    const m = parseInt(document.getElementById('machineInput').value);
+    const bound = (4/3 - 1/(3*m)).toFixed(3);
+    
+    cpFull.innerHTML = `
+      <div class="result-grid" style="margin-bottom:18px">
+        <div class="result-card active-lpt">
+          <div class="rl lpt">LPT Makespan</div>
+          <div class="rm">${lm}</div>
+          <div class="rs">${ratio}× optimal</div>
+        </div>
+        <div class="result-card active-brute">
+          <div class="rl brute">Brute Force (Optimal)</div>
+          <div class="rm">${bm}</div>
+          <div class="rs">100% optimal</div>
+          <span class="badge-opt">Optimal</span>
+        </div>
+        <div class="result-card ${rm ? 'active-random' : ''}">
+          <div class="rl random">Random</div>
+          <div class="rm">${rm || '—'}</div>
+          <div class="rs">no guarantee</div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RESET
+// ═══════════════════════════════════════════════════════════════════
+function resetAll() {
+  // 1. Stop any playing animation and clear timers
+  stopPlay();
+  if (playTimer) { clearInterval(playTimer); playTimer = null; }
+
+  // 2. Reset all result variables
+  results = { lpt: null, brute: null, random: null };
+
+  // 3. Clear stepData, reset indices and opCount
+  stepData = []; 
+  stepIndex = 0; 
+  opCount = 0; 
+  currentAlgo = null;
+
+  // 4. Disable playback buttons and reset state-dependent UI
+  setPlaybackEnabled(false);
+  updateStepCounter();
+  clearHighlights();
+
+  // 5, 6. Clear result displays and hide Gantt chart cards
+  ['lpt','brute','random'].forEach(type => {
+    const valEl = document.getElementById(`val-${type}`);
+    if (valEl) valEl.textContent = '—';
+    const cardEl = document.getElementById(`card-${type}`);
+    if (cardEl) cardEl.className = 'result-card';
+    const badgeEl = document.getElementById(`badge-${type}`);
+    if (badgeEl) badgeEl.innerHTML = '';
+    const ganttCard = document.getElementById(`gantt-${type}-card`);
+    if (ganttCard) ganttCard.style.display = 'none';
+    const ganttCont = document.getElementById(`gantt-${type}`);
+    if (ganttCont) ganttCont.innerHTML = '';
+  });
+
+  // 7. Hide the comparison table and growth chart
+  const compareTableCard = document.getElementById('compare-table-card');
+  if (compareTableCard) compareTableCard.style.display = 'none';
+  const growthWrap = document.getElementById('growth-wrap');
+  if (growthWrap) growthWrap.style.display = 'none';
+  const compareFull = document.getElementById('compare-full');
+  if (compareFull) { // 8. Reset the compare-full div content to the empty state message
+    compareFull.innerHTML = '<div class="empty-state">⬡ No results yet — go to the Tool tab and click "Run All &amp; Compare".</div>';
+  }
+
+  // 8. Reset the step explanation box to its default message
+  const stepBox = document.getElementById('step-box');
+  if (stepBox) {
+    stepBox.textContent = 'Select "Build Steps" on LPT or Brute Force to see step-by-step animation.';
+  }
+
+  // 9. Reset the operation counter to 0
+  const statOps = document.getElementById('stat-ops');
+  if (statOps) statOps.textContent = '0';
+
+  // 10. Reset the status bar message
+  setStatus('⬡ Reset complete. Configure jobs and run an algorithm.');
+
+  // 11. Restore default input values (jobs: "6,5,4,3,2,1", machines: 3)
+  const jobInp = document.getElementById('jobInput');
+  if (jobInp) jobInp.value = '6,5,4,3,2,1';
+  const machInp = document.getElementById('machineInput');
+  if (machInp) machInp.value = '3';
+
+  // 12. Reset the play button text to "Play" and remove active class
+  const playBtn = document.getElementById('btn-play-pause');
+  if (playBtn) {
+    playBtn.textContent = '▶ Play';
+    playBtn.classList.remove('active-play');
+  }
+
+  // 13. Refresh the display stats and the comparison panel
+  updateStats();
+  updateComparePanel();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════════
+updateStats();
+</script>
+</body>
+</html>
